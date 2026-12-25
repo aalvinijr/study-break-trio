@@ -7,6 +7,7 @@ class StudyAudioEngine {
     this.masterGain = null
     this.trackNodes = {}
     this.chordInterval = null
+    this.asmrIntervals = {}
     this.volume = 0.55
   }
 
@@ -272,6 +273,193 @@ class StudyAudioEngine {
       this.trackNodes.chords = { gain, filter }
       playChord()
       this.chordInterval = window.setInterval(playChord, 3200)
+      return
+    }
+
+    // --- Cozy ASMR Comfort Layers ---
+    if (trackName === 'softRain') {
+      const source = ctx.createBufferSource()
+      source.buffer = this.createNoiseBuffer(4, true)
+      source.loop = true
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'lowpass'
+      filter.frequency.value = 920
+      const gain = ctx.createGain()
+      gain.gain.value = 0.001
+      gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.7)
+      source.connect(filter)
+      filter.connect(gain)
+      gain.connect(this.masterGain)
+      source.start()
+      this.trackNodes.softRain = { source, gain }
+      return
+    }
+
+    if (trackName === 'heartbeat') {
+      const gain = ctx.createGain()
+      gain.gain.value = 0.55
+      gain.connect(this.masterGain)
+
+      const thump = (delay, freq, peak) => {
+        if (!this.trackNodes.heartbeat || !this.ctx) return
+        const t = this.ctx.currentTime + delay
+        const osc = this.ctx.createOscillator()
+        const env = this.ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(freq, t)
+        osc.frequency.exponentialRampToValueAtTime(34, t + 0.19)
+        env.gain.setValueAtTime(0.0001, t)
+        env.gain.linearRampToValueAtTime(peak, t + 0.028)
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.24)
+        osc.connect(env)
+        env.connect(gain)
+        osc.start(t)
+        osc.stop(t + 0.26)
+      }
+
+      const beat = () => {
+        thump(0, 72, 0.34)
+        thump(0.28, 60, 0.22)
+      }
+
+      this.trackNodes.heartbeat = { gain }
+      beat()
+      this.asmrIntervals.heartbeat = window.setInterval(beat, 1120)
+      return
+    }
+
+    if (trackName === 'hush') {
+      const source = ctx.createBufferSource()
+      source.buffer = this.createNoiseBuffer(4, true)
+      source.loop = true
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.frequency.value = 540
+      filter.Q.value = 0.9
+      const lfo = ctx.createOscillator()
+      const lfoGain = ctx.createGain()
+      lfo.type = 'sine'
+      lfo.frequency.value = 0.11 // slow gentle breath sway
+      lfoGain.gain.value = 210
+      lfo.connect(lfoGain)
+      lfoGain.connect(filter.frequency)
+
+      const gain = ctx.createGain()
+      gain.gain.value = 0.001
+      gain.gain.linearRampToValueAtTime(0.28, ctx.currentTime + 0.8)
+      source.connect(filter)
+      filter.connect(gain)
+      gain.connect(this.masterGain)
+      source.start()
+      lfo.start()
+      this.trackNodes.hush = { source, lfo, gain }
+      return
+    }
+
+    if (trackName === 'fireplace') {
+      const source = ctx.createBufferSource()
+      source.buffer = this.createNoiseBuffer(4, true)
+      source.loop = true
+      const low = ctx.createBiquadFilter()
+      low.type = 'lowpass'
+      low.frequency.value = 340
+      const gain = ctx.createGain()
+      gain.gain.value = 0.001
+      gain.gain.linearRampToValueAtTime(0.45, ctx.currentTime + 0.7)
+      source.connect(low)
+      low.connect(gain)
+      gain.connect(this.masterGain)
+      source.start()
+
+      const crackle = ctx.createBufferSource()
+      crackle.buffer = this.createNoiseBuffer(4, false)
+      crackle.loop = true
+      const hp = ctx.createBiquadFilter()
+      hp.type = 'bandpass'
+      hp.frequency.value = 1850
+      const cg = ctx.createGain()
+      cg.gain.value = 0.001
+      cg.gain.linearRampToValueAtTime(0.16, ctx.currentTime + 0.5)
+      crackle.connect(hp)
+      hp.connect(cg)
+      cg.connect(this.masterGain)
+      crackle.start()
+
+      this.trackNodes.fireplace = { source, extraSource: crackle, gain, extraGain: cg }
+      return
+    }
+
+    if (trackName === 'musicbox') {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+      const pattern = [0, 2, 3, 2, 4, 3, 1, 2, 0, 4, 5, 3]
+      let idx = 0
+      const gain = ctx.createGain()
+      gain.gain.value = 0.16
+      gain.connect(this.masterGain)
+
+      const pluck = () => {
+        if (!this.trackNodes.musicbox || !this.ctx) return
+        const t = this.ctx.currentTime
+        const freq = scale[pattern[idx % pattern.length]]
+        idx += 1
+        const osc = this.ctx.createOscillator()
+        const over = this.ctx.createOscillator()
+        const env = this.ctx.createGain()
+        osc.type = 'sine'
+        over.type = 'triangle'
+        osc.frequency.setValueAtTime(freq, t)
+        over.frequency.setValueAtTime(freq * 2, t)
+        env.gain.setValueAtTime(0.0001, t)
+        env.gain.linearRampToValueAtTime(0.24, t + 0.015)
+        env.gain.exponentialRampToValueAtTime(0.0005, t + 2.1)
+        const overGain = this.ctx.createGain()
+        overGain.gain.value = 0.12
+        osc.connect(env)
+        over.connect(overGain)
+        overGain.connect(env)
+        env.connect(gain)
+        osc.start(t)
+        over.start(t)
+        osc.stop(t + 2.15)
+        over.stop(t + 2.15)
+      }
+
+      this.trackNodes.musicbox = { gain }
+      pluck()
+      this.asmrIntervals.musicbox = window.setInterval(pluck, 1250)
+      return
+    }
+
+    if (trackName === 'brush') {
+      const gain = ctx.createGain()
+      gain.gain.value = 0.18
+      gain.connect(this.masterGain)
+      const noiseBuf = this.createNoiseBuffer(2, true)
+
+      const sweep = () => {
+        if (!this.trackNodes.brush || !this.ctx) return
+        const t = this.ctx.currentTime
+        const src = this.ctx.createBufferSource()
+        src.buffer = noiseBuf
+        const bp = this.ctx.createBiquadFilter()
+        bp.type = 'bandpass'
+        bp.Q.value = 1.4
+        bp.frequency.setValueAtTime(1400, t)
+        bp.frequency.exponentialRampToValueAtTime(3200, t + 0.9)
+        const env = this.ctx.createGain()
+        env.gain.setValueAtTime(0.0001, t)
+        env.gain.linearRampToValueAtTime(0.28, t + 0.35)
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 1.05)
+        src.connect(bp)
+        bp.connect(env)
+        env.connect(gain)
+        src.start(t)
+        src.stop(t + 1.1)
+      }
+
+      this.trackNodes.brush = { gain }
+      sweep()
+      this.asmrIntervals.brush = window.setInterval(sweep, 2400)
     }
   }
 
@@ -282,15 +470,42 @@ class StudyAudioEngine {
       window.clearInterval(this.chordInterval)
       this.chordInterval = null
     }
+    if (this.asmrIntervals[trackName]) {
+      window.clearInterval(this.asmrIntervals[trackName])
+      delete this.asmrIntervals[trackName]
+    }
     try {
       if (node.gain && this.ctx) {
         node.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08)
+      }
+      if (node.extraGain && this.ctx) {
+        node.extraGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08)
       }
       if (node.source) {
         window.setTimeout(() => {
           try {
             node.source.stop()
             node.source.disconnect()
+          } catch {
+            // already stopped
+          }
+        }, 240)
+      }
+      if (node.extraSource) {
+        window.setTimeout(() => {
+          try {
+            node.extraSource.stop()
+            node.extraSource.disconnect()
+          } catch {
+            // already stopped
+          }
+        }, 240)
+      }
+      if (node.lfo) {
+        window.setTimeout(() => {
+          try {
+            node.lfo.stop()
+            node.lfo.disconnect()
           } catch {
             // already stopped
           }

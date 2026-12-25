@@ -104,6 +104,27 @@
   color: var(--ink-primary);
 }
 
+.theme-mommy {
+  --surface-canvas: #faf2ef;
+  --surface-elevated: #fffaf8;
+  --surface-muted: #f0e1dc;
+  --ink-primary: #2d1d21;
+  --ink-secondary: #6d4c54;
+  --ink-tertiary: #96737a;
+  --border-soft: rgba(157, 78, 94, 0.16);
+  --border-strong: rgba(157, 78, 94, 0.3);
+  --accent: #9e4b5e;
+  --accent-hover: #853c4d;
+  --accent-soft: rgba(158, 75, 94, 0.11);
+  --accent-2: #c9925a;
+  --accent-2-soft: rgba(201, 146, 90, 0.18);
+  background-color: var(--surface-canvas);
+  background-image:
+    radial-gradient(ellipse 75% 55% at 15% 12%, rgba(235, 190, 178, 0.36), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 88% 88%, rgba(201, 146, 90, 0.18), transparent 60%);
+  color: var(--ink-primary);
+}
+
 /* Subtle paper/film grain overlay */
 .paper-grain::before {
   content: "";

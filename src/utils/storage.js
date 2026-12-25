@@ -98,6 +98,25 @@ export function getDefaultState() {
         },
       ],
     },
+    mommy: {
+      companion: 'yui',
+      category: 'pride',
+      scriptIndex: 0,
+      voiceRate: 0.86,
+      voicePitch: 1.0,
+      masterVolume: 0.55,
+      autoCycle: false,
+      breathsCompleted: 3,
+      comfortSessions: 1,
+      activeTracks: {
+        softRain: false,
+        heartbeat: false,
+        hush: false,
+        musicbox: false,
+        fireplace: false,
+        brush: false,
+      },
+    },
   }
 }
 
@@ -151,13 +170,22 @@ export function loadState() {
         : defaults.rikka.banishedRealms,
     }
 
+    const mergedMommy = {
+      ...defaults.mommy,
+      ...(parsed.mommy || {}),
+      activeTracks: {
+        ...defaults.mommy.activeTracks,
+      },
+    }
+
     return {
-      activeTab: ['taiga', 'yui', 'rikka'].includes(parsed.activeTab)
+      activeTab: ['taiga', 'yui', 'rikka', 'mommy'].includes(parsed.activeTab)
         ? parsed.activeTab
         : defaults.activeTab,
       taiga: mergedTaiga,
       yui: mergedYui,
       rikka: mergedRikka,
+      mommy: mergedMommy,
     }
   } catch {
     return defaults
