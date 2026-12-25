@@ -1,0 +1,241 @@
+import { useEffect, useState } from 'react'
+import { CheckCircle2, Coffee, Eye, RotateCcw, Swords } from 'lucide-react'
+import RikkaQuests from './components/RikkaQuests'
+import TaigaTimer from './components/TaigaTimer'
+import YuiTeaBreak from './components/YuiTeaBreak'
+import { audioEngine } from './utils/audioEngine'
+import { getDefaultState, loadState, saveState } from './utils/storage'
+
+const TABS = [
+  {
+    id: 'taiga',
+    label: 'Taiga',
+    subtitle: 'Focus Timer',
+    avatar: './images/taiga.jpg',
+    icon: Swords,
+  },
+  {
+    id: 'yui',
+    label: 'Yui',
+    subtitle: 'Tea & Lo-Fi',
+    avatar: './images/yui.jpg',
+    icon: Coffee,
+  },
+  {
+    id: 'rikka',
+    label: 'Rikka',
+    subtitle: 'Wicked Eye',
+    avatar: './images/rikka.jpg',
+    icon: Eye,
+  },
+]
+
+export default function App() {
+  const [state, setState] = useState(() => loadState())
+  const [savedPulse, setSavedPulse] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+
+  // Persist every state change in localStorage
+  useEffect(() => {
+    saveState(state)
+    setSavedPulse(true)
+    const id = window.setTimeout(() => setSavedPulse(false), 900)
+    return () => window.clearTimeout(id)
+  }, [state])
+
+  // Stop ambient audio only on page unload/unmount
+  useEffect(() => {
+    return () => {
+      audioEngine.stopAllTracks()
+    }
+  }, [])
+
+  const updateSlice = (slice, patchOrFn) => {
+    setState((prev) => {
+      const current = prev[slice]
+      const patch =
+        typeof patchOrFn === 'function' ? patchOrFn(current) : patchOrFn
+      return {
+        ...prev,
+        [slice]: {
+          ...current,
+          ...patch,
+        },
+      }
+    })
+  }
+
+  const handleTabChange = (tabId) => {
+    setState((prev) => ({ ...prev, activeTab: tabId }))
+    setConfirmReset(false)
+  }
+
+  const handleResetAll = () => {
+    audioEngine.stopAllTracks()
+    const fresh = getDefaultState()
+    setState(fresh)
+    setConfirmReset(false)
+  }
+
+  const themeClass = `theme-${state.activeTab}`
+
+  return (
+    <div className={`theme-shell paper-grain ${themeClass}`}>
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {/* Top Header & Character Tab Switcher */}
+        <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-5 mb-7 sm:mb-9">
+          <div>
+            <h1
+              className="text-3xl sm:text-4xl font-bold tracking-tight leading-none"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Study &amp; Break Trio
+            </h1>
+            <p className="text-sm mt-2" style={{ color: 'var(--ink-secondary)' }}>
+              Focus with Taiga · Recharge with Yui · Banish tasks with Rikka
+            </p>
+          </div>
+
+          <nav
+            aria-label="Study companion tabs"
+            className="surface-card inline-flex p-1.5 rounded-2xl gap-1 self-start md:self-auto w-full sm:w-auto"
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon
+              const active = state.activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  id={`tab-${tab.id}`}
+                  type="button"
+                  onClick={() => handleTabChange(tab.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className="flex-1 sm:flex-initial flex items-center justify-center sm:justify-start gap-2.5 px-3 sm:px-4 py-2 rounded-xl transition-all"
+                  style={{
+                    backgroundColor: active ? 'var(--accent)' : 'transparent',
+                    color: active
+                      ? tab.id === 'rikka'
+                        ? '#0b0918'
+                        : '#fffaf3'
+                      : 'var(--ink-secondary)',
+                    boxShadow: active
+                      ? '0 8px 18px -10px rgba(0, 0, 0, 0.4)'
+                      : 'none',
+                  }}
+                >
+                  <img
+                    src={tab.avatar}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-7 h-7 rounded-full object-cover object-top border shrink-0"
+                    style={{
+                      borderColor: active
+                        ? 'rgba(255,255,255,0.65)'
+                        : 'var(--border-soft)',
+                    }}
+                  />
+                  <div className="text-left leading-tight">
+                    <div className="text-sm font-bold flex items-center gap-1">
+                      <span>{tab.label}</span>
+                      <Icon className="w-3 h-3 opacity-80 hidden sm:inline" />
+                    </div>
+                    <div
+                      className="text-[10px] font-medium hidden sm:block"
+                      style={{
+                        opacity: active ? 0.88 : 0.72,
+                      }}
+                    >
+                      {tab.subtitle}
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </nav>
+        </header>
+
+        {/* Active Companion View */}
+        <main>
+          {state.activeTab === 'taiga' && (
+            <TaigaTimer
+              data={state.taiga}
+              onUpdate={(patch) => updateSlice('taiga', patch)}
+              onSwitchToYui={() => handleTabChange('yui')}
+            />
+          )}
+
+          {state.activeTab === 'yui' && (
+            <YuiTeaBreak
+              data={state.yui}
+              onUpdate={(patch) => updateSlice('yui', patch)}
+            />
+          )}
+
+          {state.activeTab === 'rikka' && (
+            <RikkaQuests
+              data={state.rikka}
+              onUpdate={(patch) => updateSlice('rikka', patch)}
+            />
+          )}
+        </main>
+
+        {/* Subtle Footer */}
+        <footer
+          className="mt-10 pt-5 border-t flex flex-wrap items-center justify-between gap-3 text-xs"
+          style={{
+            borderColor: 'var(--border-soft)',
+            color: 'var(--ink-tertiary)',
+          }}
+        >
+          <div className="inline-flex items-center gap-2">
+            <CheckCircle2
+              className="w-3.5 h-3.5 transition-transform"
+              style={{
+                color: savedPulse ? 'var(--accent)' : 'var(--ink-tertiary)',
+                transform: savedPulse ? 'scale(1.15)' : 'scale(1)',
+              }}
+            />
+            <span>All streaks, tea breaks, and banished realms save automatically in localStorage.</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="inline-flex items-center gap-1 font-semibold hover:underline"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset demo data
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-2">
+                <span>Reset everything?</span>
+                <button
+                  type="button"
+                  onClick={handleResetAll}
+                  className="px-2.5 py-1 rounded-lg font-bold"
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    color: state.activeTab === 'rikka' ? '#0b0918' : '#fffaf3',
+                  }}
+                >
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="px-2 py-1 rounded-lg font-semibold border"
+                  style={{ borderColor: 'var(--border-soft)' }}
+                >
+                  Cancel
+                </button>
+              </span>
+            )}
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}
