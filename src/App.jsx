@@ -115,7 +115,7 @@ export default function App() {
 
           <nav
             aria-label="Study companion tabs"
-            className="surface-card inline-flex p-1.5 rounded-2xl gap-1 self-start lg:self-auto w-full sm:w-auto overflow-x-auto"
+            className="surface-card grid grid-cols-4 sm:inline-flex p-1.5 rounded-2xl gap-1 self-start lg:self-auto w-full sm:w-auto"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon
@@ -129,7 +129,7 @@ export default function App() {
                   type="button"
                   onClick={() => handleTabChange(tab.id)}
                   aria-current={active ? 'page' : undefined}
-                  className="flex-1 sm:flex-initial flex items-center justify-center sm:justify-start gap-2 px-2.5 sm:px-3.5 py-2 rounded-xl transition-all shrink-0"
+                  className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-2 px-1.5 sm:px-3.5 py-2 rounded-xl transition-all min-w-0"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'transparent',
                     color: active
@@ -153,8 +153,8 @@ export default function App() {
                         : 'var(--border-soft)',
                     }}
                   />
-                  <div className="text-left leading-tight">
-                    <div className="text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap">
+                  <div className="text-center sm:text-left leading-tight min-w-0">
+                    <div className="text-[11px] sm:text-sm font-bold flex items-center justify-center sm:justify-start gap-1 whitespace-nowrap">
                       <span>{tab.label}</span>
                       <Icon className="w-3 h-3 opacity-80 hidden sm:inline" />
                     </div>
